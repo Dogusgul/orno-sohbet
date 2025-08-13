@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orno ile Sohbet</title>
+    <style>
+        /* Sayfanın temel stilleri */
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #chat-container {
+            width: 90%;
+            max-width: 600px;
+            height: 80vh;
+            max-height: 700px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: #fff;
+        }
+        h1 {
+            text-align: center;
+            padding: 15px;
+            margin: 0;
+            background-color: #f7f7f7;
+            border-bottom: 1px solid #ddd;
+            font-size: 1.2em;
+        }
+        #chatbox { 
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 20px; 
+        }
+        .message {
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        .user-message {
+            text-align: right;
+        }
+        .orno-message {
+            text-align: left;
+        }
+        .message p {
+            display: inline-block;
+            padding: 10px 15px;
+            border-radius: 18px;
+            margin: 0;
+            max-width: 80%;
+        }
+        .user-message p {
+            background-color: #007bff;
+            color: white;
+        }
+        .orno-message p {
+            background-color: #e9e9eb;
+            color: #333;
+        }
+        #input-area {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+            background-color: #f7f7f7;
+        }
+        #userInput { 
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            margin-right: 10px;
+        }
+        #sendButton { 
+            padding: 10px 20px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #sendButton:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <h1>Orno</h1>
+
+        <div id="chatbox">
+            </div>
+
+        <div id="input-area">
+            <input type="text" id="userInput" placeholder="Mesajınızı yazın...">
+            <button id="sendButton">Gönder</button>
+        </div>
+    </div>
+
+
+<script>
+    // HTML elemanlarını seç
+    const chatbox = document.getElementById('chatbox');
+    const userInput = document.getElementById('userInput');
+    const sendButton = document.getElementById('sendButton');
+
+    function addMessage(text, sender) {
+        const messageContainer = document.createElement('div');
+        messageContainer.classList.add('message', sender === 'user' ? 'user-message' : 'orno-message');
+        
+        const messageBubble = document.createElement('p');
+        messageBubble.textContent = text;
+        
+        messageContainer.appendChild(messageBubble);
+        chatbox.appendChild(messageContainer);
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    // handleSend fonksiyonunu async olarak güncelliyoruz
+    async function handleSend() {
+        const userMessageText = userInput.value.trim();
+        if (userMessageText === '') return;
+
+        addMessage(userMessageText, 'user');
+        userInput.value = '';
+        
+        // Butonu devre dışı bırak ve bekleme mesajı göster
+        sendButton.disabled = true;
+        const thinkingMessage = addMessage('...', 'orno'); // Geçici bekleme mesajı
+
+        try {
+            // Backend'imize istek atıyoruz
+            const response = await fetch('/api/send-message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: userMessageText })
+            });
+
+            if (!response.ok) {
+                throw new Error('Sunucudan hatalı cevap geldi.');
+            }
+
+            const data = await response.json();
+            const ornoReply = data.reply;
+            
+            // "..." yazan mesajı gerçek cevapla güncelle
+            thinkingMessage.querySelector('p').textContent = ornoReply;
+
+        } catch (error) {
+            console.error('Hata:', error);
+            thinkingMessage.querySelector('p').textContent = 'Üzgünüm, bir sorun oluştu.';
+        } finally {
+            // Butonu tekrar aktif et
+            sendButton.disabled = false;
+            userInput.focus();
+        }
+    }
+
+    sendButton.addEventListener('click', handleSend);
+    userInput.addEventListener('keyup', (event) => {
+        if (event.key === 'Enter') handleSend();
+    });
+</script>
+</body>
+</html>
